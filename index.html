@@ -34,6 +34,12 @@ header{background:#0A2540;color:#fff}
 .searchbox button{border:0;background:none;font-size:20px;color:#555;padding:6px}
 .hicon{border:0;background:none;color:#fff;font-size:26px;position:relative;padding:4px;border-radius:50%}
 .hicon:hover{color:#B9D4EE;transform:translateY(-2px)}
+.balpill{border:1.5px solid #2E7FC2;background:#0D3B66;color:#fff;border-radius:999px;padding:8px 14px;font-weight:800;font-size:15px;white-space:nowrap}
+.balpill:hover{background:#0B4F8C}
+.payopt{display:flex;gap:10px;align-items:flex-start;background:#EEF4FB;border:1.5px solid #DCE9F7;border-radius:10px;padding:12px 14px;margin:10px 0;cursor:pointer}
+.payopt input{width:auto;margin-top:4px}
+.balbox{background:linear-gradient(150deg,#0A2540,#0D3B66);color:#fff;border-radius:14px;padding:18px;margin:12px 0}
+.balbox b{font-size:32px;display:block}
 .badge{position:absolute;top:-6px;right:-8px;background:#12805C;color:#fff;font-size:11px;font-weight:700;border-radius:50%;min-width:19px;height:19px;line-height:19px;text-align:center}
 /* ===== menu strip: shop-এর মতো space-between ===== */
 .menustrip{background:#DCE9F7;border-bottom:1px solid #B9D4EE}
@@ -200,6 +206,7 @@ body{padding-bottom:64px}
   <a class="logo" href="#"><img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20120%20120%22%3E%3Ccircle%20cx%3D%2260%22%20cy%3D%2260%22%20r%3D%2258%22%20fill%3D%22%230A2540%22/%3E%3Ccircle%20cx%3D%2260%22%20cy%3D%2260%22%20r%3D%2254%22%20fill%3D%22none%22%20stroke%3D%22%232E7FC2%22%20stroke-width%3D%224%22/%3E%3Cpath%20d%3D%22M38%2032h22c18%200%2030%2012%2030%2028S78%2088%2060%2088H38z%22%20fill%3D%22%23fff%22/%3E%3Cpath%20d%3D%22M50%2044v32h9c10%200%2017-6%2017-16S69%2044%2059%2044z%22%20fill%3D%22%230A2540%22/%3E%3Cpath%20d%3D%22M74%2078l14-14m0%200h-9m9%200v9%22%20stroke%3D%22%2312805C%22%20stroke-width%3D%226%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20fill%3D%22none%22/%3E%3C/svg%3E" alt="DigitReach"><b>DigitReach</b><small>DIGITAL SERVICES</small></a>
   <div class="hright">
     <div class="searchbox"><input id="ggSearch" placeholder="Service খুঁজুন…" oninput="renderGG()"><button title="খুঁজুন" onclick="document.getElementById('digital').scrollIntoView({behavior:'smooth'})">🔍</button></div>
+    <button class="balpill hidden" id="balPill" onclick="openAccount('wallet')" title="আমার balance">💰 ৳0</button>
     <button class="hicon" onclick="openAccount()" title="My Account">👤</button>
     <button class="hicon" onclick="openCart()" title="কার্ট">🛒<span class="badge" id="cartN">0</span></button>
   </div>
@@ -252,6 +259,7 @@ body{padding-bottom:64px}
           <button onclick="adminTab('gg',this)">ডিজিটাল দাম</button>
           <button onclick="adminTab('ledger',this)">হিসাবের খাতা</button>
           <button onclick="adminTab('orders',this)">Order ও Balance</button>
+          <button onclick="adminTab('deposits',this)">💰 Deposit approve</button>
           <button onclick="adminOut()">Logout</button>
         </div>
         <div id="adminTabBody"><div class="empty">লোড হচ্ছে…</div></div>
@@ -309,10 +317,11 @@ body{padding-bottom:64px}
   <h3>🛒 কার্ট ও Checkout</h3>
   <div id="cartLines"></div>
   <div class="total" id="cartTotal"></div>
+  <div id="payOpts"></div>
   <div id="payInfo" class="notice hidden"></div>
   <label>নাম</label><input id="coName">
   <label>মোবাইল (bKash নম্বর)</label><input id="coPhone" inputmode="tel">
-  <label>bKash TrxID (পেমেন্ট করে থাকলে)</label><input id="coTrx" placeholder="যেমন: 9HX7K2LMNP">
+  <div id="coTrxWrap"><label>bKash TrxID (পেমেন্ট করে থাকলে)</label><input id="coTrx" placeholder="যেমন: 9HX7K2LMNP"></div>
   <button class="bigbtn" id="coBtn" onclick="checkout()">Order করুন</button>
   <p style="color:#33506E;font-size:13px;margin-top:10px">Login করা থাকতে হবে। পেমেন্ট মিললেই order Completed হয়ে delivery My Account-এ আসবে। TrxID না দিলে WhatsApp-এ জানান।</p>
 </div></div>
@@ -330,6 +339,7 @@ const WA='8801933988628';
 let smm=[], gg=[], ggCat='সব', plat='সব', cart=JSON.parse(localStorage.getItem('td_digital_cart')||'[]');
 let user=JSON.parse(localStorage.getItem('td_digital_user')||'null');
 let settings={};
+let wallet={balance:0,numbers:{},deposits:[],tx:[]};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const tk=n=>'৳'+Number(n||0).toLocaleString('en-IN');
@@ -421,6 +431,60 @@ function renderGG(){
     ||'<div class="empty">কিছু পাওয়া যায়নি</div>';
 }
 
+/* ---------- Wallet / balance ---------- */
+const METHOD_BN={bkash:'bKash',nagad:'Nagad',rocket:'Rocket'};
+async function loadWallet(){
+  const pill=$('balPill');
+  if(!user||!user.token){wallet={balance:0,numbers:{},deposits:[],tx:[]};pill.classList.add('hidden');return}
+  try{wallet=await api('/wallet');
+    pill.textContent='💰 '+tk(wallet.balance);pill.classList.remove('hidden');
+  }catch(e){pill.classList.add('hidden')}
+}
+function walletPanel(){
+  const nums=wallet.numbers||{};
+  const numOf=m=>nums[m]||settings[m]||'';
+  $('acctList').innerHTML=`
+  <div class="balbox">আমার balance<b>${tk(wallet.balance)}</b>
+  <small>এই টাকা দিয়ে সরাসরি product কিনতে পারবেন</small></div>
+  <h3>💰 টাকা যোগ করুন</h3>
+  <p style="color:#33506E">bKash / Nagad / Rocket-এ টাকা পাঠিয়ে TrxID বসান। Approve হলেই balance-এ যোগ হবে (bKash SMS মিললে সঙ্গে সঙ্গে)।</p>
+  <label>কোনটায় পাঠিয়েছেন</label>
+  <select id="depMethod" onchange="depNumShow()">
+    <option value="nagad">Nagad</option><option value="bkash">bKash</option><option value="rocket">Rocket</option>
+  </select>
+  <div class="notice" id="depNum" style="margin:12px 0"></div>
+  <label>কত টাকা পাঠিয়েছেন (৳)</label><input id="depAmount" type="number" min="10" placeholder="যেমন: 500">
+  <label>যে নম্বর থেকে পাঠিয়েছেন</label><input id="depSender" inputmode="tel" placeholder="01XXXXXXXXX">
+  <label>TrxID</label><input id="depTrx" placeholder="SMS-এর TrxID হুবহু বসান">
+  <button class="bigbtn navy" id="depBtn" onclick="depositSubmit()">টাকা যোগের আবেদন করুন</button>
+  <h3 style="margin-top:22px">আমার deposit</h3>
+  ${(wallet.deposits||[]).length?wallet.deposits.map(d=>`<div class="cartline">
+    <span>${METHOD_BN[d.method]||esc(d.method)} • ${esc(d.trxId)}<br><small>${esc(String(d.created||'').slice(0,10))}</small></span>
+    <span>${tk(d.amount)}<br><b>${d.status==='approved'?'✅ যোগ হয়েছে':d.status==='rejected'?'❌ বাতিল':'⏳ অপেক্ষায়'}</b></span></div>`).join('')
+    :'<div class="empty">এখনো deposit নেই</div>'}
+  <h3 style="margin-top:22px">Balance-এর হিসাব</h3>
+  ${(wallet.tx||[]).length?wallet.tx.map(t=>`<div class="cartline">
+    <span>${t.kind==='deposit'?'টাকা যোগ':t.kind==='refund'?'Order বাতিল — টাকা ফেরত':'কেনাকাটা'}${t.title?'<br><small>'+esc(t.title)+'</small>':''}</span>
+    <span><b style="color:${t.deltaPaisa>=0?'#12805C':'#B3261E'}">${t.deltaPaisa>=0?'+':'−'}${tk(Math.abs(t.deltaPaisa)/100)}</b><br><small>balance ${tk(t.balancePaisa/100)}</small></span></div>`).join('')
+    :'<div class="empty">এখনো কোনো হিসাব নেই</div>'}`;
+  window._depNumOf=numOf;depNumShow();
+}
+function depNumShow(){
+  const m=$('depMethod').value,n=(window._depNumOf||(()=>''))(m);
+  $('depNum').innerHTML=n?('<b>'+METHOD_BN[m]+' নম্বর: '+esc(n)+'</b> — এই নম্বরে Send Money করে TrxID বসান।')
+    :(METHOD_BN[m]+' নম্বর এখনো বসানো হয়নি — WhatsApp-এ জিজ্ঞেস করুন: '+WA);
+}
+async function depositSubmit(){
+  const btn=$('depBtn');btn.disabled=true;
+  try{
+    const j=await api('/wallet/deposit',{method:'POST',body:JSON.stringify({
+      method:$('depMethod').value,amount:+$('depAmount').value,
+      sender:$('depSender').value.trim(),trxId:$('depTrx').value.trim()})});
+    await loadWallet();walletPanel();
+    toast(j.deposit.status==='approved'?'✅ Balance-এ টাকা যোগ হয়েছে':'⏳ আবেদন গেছে — approve হলেই balance-এ যোগ হবে');
+  }catch(e){toast(e.message)}finally{btn.disabled=false}
+}
+
 /* ---------- Cart / checkout ---------- */
 function saveCart(){localStorage.setItem('td_digital_cart',JSON.stringify(cart));$('cartN').textContent=cart.reduce((t,i)=>t+i.qty,0)}
 function addCart(id,qty=1){const p=gg.find(x=>x.ggsomaId===id);if(!p)return;
@@ -459,12 +523,26 @@ function openCart(){
     <span>${esc(i.name)} × ${i.qty}</span><span>${tk(i.price*i.qty)}
     <button class="abtn ghost" onclick="cart.splice(${x},1);saveCart();openCart()">✕</button></span></div>`).join('')
     :'<div class="empty">কার্ট খালি</div>';
-  $('cartTotal').textContent='মোট: '+tk(cart.reduce((t,i)=>t+i.price*i.qty,0));
-  const pay=[settings.bkash&&'bKash: '+settings.bkash,settings.nagad&&'Nagad: '+settings.nagad].filter(Boolean).join(' • ');
+  const total=cart.reduce((t,i)=>t+i.price*i.qty,0);
+  $('cartTotal').textContent='মোট: '+tk(total);
+  const nums={...(settings||{}),...(wallet.numbers||{})};
+  const pay=[nums.bkash&&'bKash: '+nums.bkash,nums.nagad&&'Nagad: '+nums.nagad,nums.rocket&&'Rocket: '+nums.rocket].filter(Boolean).join(' • ');
+  const canWallet=user&&wallet.balance>=total&&total>0;
+  $('payOpts').innerHTML=`
+    <label class="payopt"><input type="radio" name="payMethod" value="wallet" ${canWallet?'checked':'disabled'} onchange="payOptShow()">
+      <span><b>💰 Balance দিয়ে কিনুন</b><br><small>আমার balance: ${tk(wallet.balance)}${user?(canWallet?' — সঙ্গে সঙ্গে delivery':' — টাকা কম, My Account থেকে টাকা যোগ করুন'):' — আগে login করুন'}</small></span></label>
+    <label class="payopt"><input type="radio" name="payMethod" value="manual" ${canWallet?'':'checked'} onchange="payOptShow()">
+      <span><b>bKash / Nagad / Rocket-এ পেমেন্ট</b><br><small>টাকা পাঠিয়ে TrxID বসান</small></span></label>`;
   $('payInfo').classList.toggle('hidden',!pay);
   $('payInfo').textContent=pay?('পেমেন্ট পাঠান — '+pay+' (Send Money), তারপর TrxID বসান।'):'';
+  payOptShow();
   if(user){$('coName').value=user.name||'';$('coPhone').value=user.phone||''}
   openM('cartModal');
+}
+function payOptShow(){
+  const m=(document.querySelector('input[name=payMethod]:checked')||{}).value;
+  $('coTrxWrap').classList.toggle('hidden',m==='wallet');
+  $('payInfo').style.display=m==='wallet'?'none':'';
 }
 async function checkout(){
   if(!cart.length)return toast('কার্ট খালি');
@@ -472,17 +550,20 @@ async function checkout(){
   $('coBtn').disabled=true;
   try{
     const total=cart.reduce((t,i)=>t+i.price*i.qty,0);
+    const payMethod=(document.querySelector('input[name=payMethod]:checked')||{}).value;
     const j=await api('/order/create',{method:'POST',body:JSON.stringify({
       items:cart.map(i=>({kind:'ggsoma',ggsomaId:i.ggsomaId,name:i.name,price:i.price,qty:i.qty})),
-      total,name:$('coName').value.trim(),phone:$('coPhone').value.trim(),trxId:$('coTrx').value.trim()})});
-    cart=[];saveCart();closeM('cartModal');
+      total,name:$('coName').value.trim(),phone:$('coPhone').value.trim(),
+      payWith:payMethod==='wallet'?'wallet':'',
+      trxId:payMethod==='wallet'?'':$('coTrx').value.trim()})});
+    cart=[];saveCart();closeM('cartModal');await loadWallet();
     toast('Order হয়েছে ✅ নম্বর: '+(j.orderId||''));
     openAccount();
   }catch(e){toast(e.message)}finally{$('coBtn').disabled=false}
 }
 
 /* ---------- Account ---------- */
-function openAccount(){
+function openAccount(tab){
   const b=$('acctBody');
   if(!user){
     b.innerHTML=`
@@ -492,10 +573,16 @@ function openAccount(){
     authForm('login');
   }else{
     b.innerHTML=`<p><b>${esc(user.name||'')}</b><br>${esc(user.email||user.phone||'')}</p>
-    <div class="tabs chips" style="justify-content:flex-start"><button onclick="myOrders()">আমার order</button>
+    <div class="balbox">আমার balance<b id="acctBal">${tk(wallet.balance)}</b></div>
+    <div class="tabs chips" style="justify-content:flex-start">
+    <button onclick="loadWallet().then(walletPanel)">💰 টাকা যোগ করুন</button>
+    <button onclick="myOrders()">আমার order</button>
     <button onclick="myDeliveries()">আমার delivery</button>
     <button onclick="logout()">Logout</button></div>
-    <div id="acctList"><div class="empty">উপরের বাটনে চাপ দিন</div></div>`;
+    <div id="acctList"><div class="empty">লোড হচ্ছে…</div></div>`;
+    loadWallet().then(()=>{const el=$('acctBal');if(el)el.textContent=tk(wallet.balance);
+      if(tab==='wallet')walletPanel();
+      else if($('acctList'))$('acctList').innerHTML='<div class="empty">উপরের বাটনে চাপ দিন</div>';});
   }
   openM('acctModal');
 }
@@ -517,10 +604,11 @@ async function doAuth(mode){
     const j=await api(mode==='reg'?'/buyer/register':'/buyer/login',{method:'POST',body:JSON.stringify(body)});
     user={token:j.token,name:j.name,email:j.email,phone:j.phone};
     localStorage.setItem('td_digital_user',JSON.stringify(user));
+    await loadWallet();
     toast('স্বাগতম ✅');openAccount();
   }catch(e){toast(e.message)}
 }
-function logout(){user=null;localStorage.removeItem('td_digital_user');openAccount()}
+function logout(){user=null;localStorage.removeItem('td_digital_user');loadWallet();openAccount()}
 async function myOrders(){
   $('acctList').innerHTML='<div class="empty">লোড হচ্ছে…</div>';
   try{const j=await api('/buyer/orders');
@@ -590,6 +678,22 @@ async function adminTab(tab,btn){
         <td class="profit">${tk(p.priceBdt-costBdt)}</td>
         <td><button class="abtn" onclick="saveGGPrice('${esc(p.ggsomaId)}')">Save</button>
         <button class="abtn ghost" onclick="hideGG('${esc(p.ggsomaId)}',${!p.hidden})">${p.hidden?'দেখান':'লুকান'}</button></td></tr>`}).join('')}
+      </table></div>`;
+    }else if(tab==='deposits'){
+      const j=await api('/admin/digital/deposits',{headers:adminHeaders()});
+      B.innerHTML=`<div class="stat">
+        <div>অপেক্ষায়<b>${j.totals.pendingCount}টি • ${tk(j.totals.pending)}</b></div>
+        <div>মোট approve<b>${tk(j.totals.approved)}</b></div></div>
+      <p>Customer Nagad/bKash/Rocket-এ টাকা পাঠিয়ে TrxID দিয়েছে। নিজের account-এ টাকা এসেছে কিনা দেখে Approve করুন — approve হলেই তার balance-এ যোগ হবে। bKash SMS মিললে নিজে নিজে approve হয়ে যায়।</p>
+      <div class="tblwrap"><table><tr><th>তারিখ</th><th>Customer</th><th>Method</th><th>টাকা</th><th>TrxID</th><th>পাঠিয়েছে</th><th>Status</th><th></th></tr>
+      ${j.deposits.map(d=>`<tr><td>${esc(String(d.created||'').slice(0,10))}</td>
+        <td><b>${esc(d.name||'')}</b><br><small>${esc(d.email||d.acct||'')}</small></td>
+        <td>${METHOD_BN[d.method]||esc(d.method)}</td><td><b>${tk(d.amount)}</b></td>
+        <td>${esc(d.trxId)}</td><td>${esc(d.sender||'')}</td>
+        <td><b>${d.status==='approved'?'✅ Approve':d.status==='rejected'?'❌ বাতিল':'⏳ অপেক্ষায়'}</b>${d.via?'<br><small>'+esc(d.via)+'</small>':''}</td>
+        <td>${d.status==='pending'?`<button class="abtn" onclick="depositDecision('${d.id}','approved',${d.amount})">Approve</button>
+        <button class="abtn ghost" onclick="depositDecision('${d.id}','rejected',${d.amount})">বাতিল</button>`:''}</td></tr>`).join('')
+        ||'<tr><td colspan="8">এখনো কোনো deposit নেই</td></tr>'}
       </table></div>`;
     }else if(tab==='orders'){
       const [bj,pj]=await Promise.allSettled([api('/admin/ggsoma/balance',{headers:adminHeaders()}),
@@ -668,6 +772,15 @@ async function retryGG(orderId,idx){
     adminTab('orders',document.querySelectorAll('#adminBody .tabs button')[3]);
   }catch(e){toast(e.message)}
 }
+async function depositDecision(id,status,amount){
+  if(!confirm(status==='approved'?('৳'+amount+' customer-এর balance-এ যোগ করবেন? টাকা এসেছে নিশ্চিত হয়ে নিন।')
+    :'এই deposit বাতিল করবেন?'))return;
+  try{await api('/admin/digital/deposit-status',{method:'POST',headers:adminHeaders(),
+    body:JSON.stringify({id,status})});
+    toast(status==='approved'?'✅ Balance-এ যোগ হয়েছে':'বাতিল করা হয়েছে');
+    adminTab('deposits',document.querySelectorAll('#adminBody .tabs button')[4]);
+  }catch(e){toast(e.message)}
+}
 async function addLedger(){
   try{await api('/admin/digital/ledger-add',{method:'POST',headers:adminHeaders(),
     body:JSON.stringify({title:$('ledTitle').value,income:+$('ledIncome').value,cost:+$('ledCost').value})});
@@ -682,7 +795,7 @@ async function delLedger(id){
 }
 
 /* ---------- start ---------- */
-saveCart();loadSMM();loadGG();route();
+saveCart();loadSMM();loadGG();route();loadWallet();
 api('/settings').then(j=>{settings=j.settings||{}}).catch(()=>{});
 document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('open')}));
 </script>
