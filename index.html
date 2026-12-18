@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>তামাদ্দুন ডিজিটাল — Follower, Like, View ও ডিজিটাল সার্ভিস</title>
+<meta name="description" content="Facebook, Instagram, YouTube, TikTok follower/like/view আর Premium ডিজিটাল সার্ভিস — bKash-এ পেমেন্ট, WhatsApp-এ অর্ডার। তামাদ্দুন ডিজিটাল।">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%231B9BD8'/><text x='50' y='72' font-size='58' text-anchor='middle' fill='%23DCE625' font-weight='bold'>ত</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@600;700;800&family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--sky:#1B9BD8;--sky-d:#0e7cb3;--lime:#DCE625;--ink:#12303f;--mut:#5b7482;--bg:#f2f9fd;--card:#fff;--line:#dcecf4;--ok:#1a9e54;--bad:#d33}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Hind Siliguri',sans-serif;background:var(--bg);color:var(--ink);line-height:1.55}
+h1,h2,h3,.brand{font-family:'Baloo Da 2',cursive}
+a{color:var(--sky-d);text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+.wrap{max-width:1100px;margin:0 auto;padding:0 14px}
+header{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.hbar{display:flex;align-items:center;gap:10px;padding:10px 0}
+.hbar img{width:42px;height:42px;border-radius:12px;object-fit:cover}
+.brand{font-size:22px;font-weight:800;line-height:1.1}
+.brand small{display:block;font-family:'Hind Siliguri';font-size:11px;color:var(--mut);font-weight:500}
+nav{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+nav a,nav button{border:0;background:transparent;padding:8px 12px;border-radius:999px;font-weight:600;color:var(--ink);font-size:15px}
+nav a:hover,nav button:hover{background:#e3f2fa}
+.cartbtn{background:var(--sky)!important;color:#fff!important}
+.hero{background:linear-gradient(135deg,#0e7cb3,#1B9BD8 55%,#57c1ec);color:#fff;border-radius:24px;padding:34px 24px;margin:18px 0;position:relative;overflow:hidden}
+.hero:after{content:'';position:absolute;right:-60px;top:-60px;width:240px;height:240px;border-radius:50%;background:rgba(220,230,37,.35)}
+.hero h1{font-size:34px;line-height:1.25;max-width:620px;position:relative;z-index:1}
+.hero p{max-width:560px;opacity:.95;position:relative;z-index:1;margin-top:8px}
+.hl{background:var(--lime);color:var(--ink);padding:0 8px;border-radius:8px}
+.btn{display:inline-block;border:0;border-radius:999px;padding:11px 22px;font-weight:700;font-size:16px;background:var(--lime);color:var(--ink)}
+.btn.sky{background:var(--sky);color:#fff}
+.btn.ghost{background:#fff;border:1px solid var(--line);color:var(--ink)}
+.btn.sm{padding:7px 16px;font-size:14px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.sec{margin:30px 0}
+.sec h2{font-size:26px;margin-bottom:4px}
+.sec .sub{color:var(--mut);margin-bottom:14px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 16px;font-weight:600}
+.chip.on{background:var(--sky);color:#fff;border-color:var(--sky)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:6px}
+.card .plat{font-size:12px;font-weight:700;color:var(--sky-d);text-transform:uppercase;letter-spacing:.5px}
+.card h3{font-size:18px;line-height:1.3}
+.price{font-size:24px;font-weight:800;font-family:'Baloo Da 2'}
+.price small{font-size:13px;color:var(--mut);font-weight:500;font-family:'Hind Siliguri'}
+.card .meta{color:var(--mut);font-size:13px}
+.card .btn{margin-top:auto;text-align:center}
+.card img.pimg{width:56px;height:56px;object-fit:contain;border-radius:12px;background:#f4fafd}
+.note{background:#fff8d6;border:1px solid #f0df8a;border-radius:14px;padding:12px 16px;margin:14px 0;font-size:14px}
+.modal{position:fixed;inset:0;background:rgba(10,40,55,.55);display:none;align-items:flex-end;justify-content:center;z-index:100}
+.modal.open{display:flex}
+.sheet{background:#fff;width:100%;max-width:520px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:22px}
+@media(min-width:640px){.modal{align-items:center}.sheet{border-radius:22px}}
+.sheet h3{font-size:21px;margin-bottom:10px}
+label{display:block;font-weight:600;margin:12px 0 4px;font-size:14px}
+input,select,textarea{width:100%;border:1px solid var(--line);border-radius:12px;padding:11px 13px;font-family:inherit;font-size:16px;background:#fbfdff}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.total{font-size:20px;font-weight:800;margin:14px 0}
+.x{float:right;border:0;background:#eef6fb;width:34px;height:34px;border-radius:50%;font-size:17px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 20px;border-radius:999px;z-index:200;display:none;max-width:92vw;text-align:center}
+.wa{position:fixed;right:16px;bottom:16px;z-index:90;background:#25D366;color:#fff;border-radius:999px;padding:13px 20px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+footer{background:#0d2c3d;color:#cfe6f2;margin-top:44px;padding:30px 0;font-size:14px}
+footer a{color:var(--lime)}
+table{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;overflow:hidden;font-size:14px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{background:#e9f5fc}
+.tblwrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px;margin:12px 0}
+td input{padding:7px 9px;font-size:15px;min-width:84px}
+.profit{color:var(--ok);font-weight:700}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0}
+.stat div{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px}
+.stat b{font-size:24px;font-family:'Baloo Da 2';display:block}
+.empty{color:var(--mut);padding:22px;text-align:center;background:#fff;border:1px dashed var(--line);border-radius:16px}
+.cartline{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<header><div class="wrap hbar">
+  <div style="width:42px;height:42px;border-radius:12px;background:var(--sky);color:var(--lime);display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;font-family:'Baloo Da 2'">ত</div>
+  <div class="brand">তামাদ্দুন ডিজিটাল<small>Digital Service • Tamaddun</small></div>
+  <nav>
+    <a href="#smm">Follower/Like</a>
+    <a href="#digital">ডিজিটাল সার্ভিস</a>
+    <button onclick="openAccount()" id="acctBtn">My Account</button>
+    <button class="cartbtn" onclick="openCart()">কার্ট (<span id="cartN">0</span>)</button>
+  </nav>
+</div></header>
+
+<main class="wrap">
+  <section class="hero">
+    <h1>Follower, Like, View আর <span class="hl">Premium ডিজিটাল সার্ভিস</span> — এক জায়গায়</h1>
+    <p>Facebook, Instagram, YouTube, TikTok, Telegram — সব platform-এর service। bKash-এ পেমেন্ট, WhatsApp-এ সহজ অর্ডার। Password কখনো লাগবে না, শুধু public link।</p>
+    <p style="margin-top:16px"><a class="btn" href="#smm">Service দেখুন</a> <a class="btn ghost" href="https://wa.me/8801933988628" target="_blank" rel="noopener">WhatsApp</a></p>
+  </section>
+
+  <section class="sec" id="smm">
+    <h2>📈 Follower / Like / View</h2>
+    <p class="sub">দাম প্রতি 1,000-এর জন্য। অর্ডার WhatsApp-এ — link আর পরিমাণ দিলেই হবে, delivery আমরা করে দেব।</p>
+    <div class="chips" id="platChips"></div>
+    <div class="grid" id="smmGrid"><div class="empty">লোড হচ্ছে…</div></div>
+    <div class="note">⚠️ সৎ কথা: এগুলো প্রচারের service — follower/like কিছুটা ঝরতে পারে, refill থাকলে আবার দেওয়া হয়। Account-এর password কখনো চাইব না, কাউকে দেবেনও না।</div>
+  </section>
+
+  <section class="sec" id="digital">
+    <h2>💎 ডিজিটাল সার্ভিস (Premium Account / Code)</h2>
+    <p class="sub">YouTube Premium, Spotify, ChatGPT সহ নানা Premium service। কার্টে যোগ করে bKash-এ পেমেন্ট করুন, delivery My Account-এ পাবেন।</p>
+    <div class="chips" id="ggChips"></div>
+    <input id="ggSearch" placeholder="🔍 খুঁজুন… যেমন YouTube, Spotify" oninput="renderGG()" style="margin-bottom:14px">
+    <div class="grid" id="ggGrid"><div class="empty">লোড হচ্ছে…</div></div>
+  </section>
+
+  <section class="sec hidden" id="adminSec">
+    <h2>🛠 Admin</h2>
+    <div id="adminLogin">
+      <label>Admin key</label>
+      <div class="row"><input id="adminKey" type="password" placeholder="Admin key বসান"><button class="btn sky" onclick="adminEnter()">ঢুকুন</button></div>
+    </div>
+    <div id="adminBody" class="hidden">
+      <div class="tabs">
+        <button class="chip on" onclick="adminTab('smm',this)">SMM দাম</button>
+        <button class="chip" onclick="adminTab('gg',this)">ডিজিটাল দাম</button>
+        <button class="chip" onclick="adminTab('ledger',this)">হিসাবের খাতা</button>
+        <button class="chip" onclick="adminOut()">Logout</button>
+      </div>
+      <div id="adminTabBody"><div class="empty">লোড হচ্ছে…</div></div>
+    </div>
+  </section>
+</main>
+
+<footer><div class="wrap">
+  <b>তামাদ্দুন ডিজিটাল</b> — ডিজাইনের জন্য <a href="https://tamaddun.cv">tamaddun.cv</a><br>
+  WhatsApp: <a href="https://wa.me/8801933988628">+880 1933-988628</a> • পেমেন্ট: bKash / Nagad<br>
+  <a href="#/admin">Admin</a>
+</div></footer>
+
+<a class="wa" href="https://wa.me/8801933988628" target="_blank" rel="noopener">💬 WhatsApp</a>
+<div class="toast" id="toast"></div>
+
+<!-- SMM order -->
+<div class="modal" id="smmModal"><div class="sheet">
+  <button class="x" onclick="closeM('smmModal')">✕</button>
+  <h3 id="smmTitle"></h3>
+  <label>আপনার page/profile/post-এর public link</label>
+  <input id="smmLink" placeholder="https://facebook.com/yourpage">
+  <label>পরিমাণ (কতগুলো)</label>
+  <input id="smmQty" type="number" step="100" oninput="smmCalc()">
+  <div class="total" id="smmTotal"></div>
+  <button class="btn sky" style="width:100%" onclick="smmOrder()">WhatsApp-এ অর্ডার করুন</button>
+  <p class="meta" style="color:var(--mut);font-size:13px;margin-top:10px">পেমেন্ট bKash-এ, WhatsApp-এই নম্বর দেওয়া হবে। Password লাগবে না।</p>
+</div></div>
+
+<!-- Cart / checkout -->
+<div class="modal" id="cartModal"><div class="sheet">
+  <button class="x" onclick="closeM('cartModal')">✕</button>
+  <h3>🛒 কার্ট ও Checkout</h3>
+  <div id="cartLines"></div>
+  <div class="total" id="cartTotal"></div>
+  <div id="payInfo" class="note hidden"></div>
+  <label>নাম</label><input id="coName">
+  <label>মোবাইল (bKash নম্বর)</label><input id="coPhone" inputmode="tel">
+  <label>bKash TrxID (পেমেন্ট করে থাকলে)</label><input id="coTrx" placeholder="যেমন: 9HX7K2LMNP">
+  <button class="btn sky" style="width:100%;margin-top:14px" id="coBtn" onclick="checkout()">Order করুন</button>
+  <p style="color:var(--mut);font-size:13px;margin-top:10px">Login করা থাকতে হবে। পেমেন্ট মিললেই order Completed হয়ে delivery My Account-এ আসবে। TrxID না দিলে WhatsApp-এ জানান।</p>
+</div></div>
+
+<!-- Account -->
+<div class="modal" id="acctModal"><div class="sheet">
+  <button class="x" onclick="closeM('acctModal')">✕</button>
+  <h3>My Account</h3>
+  <div id="acctBody"></div>
+</div></div>
+
+<script>
+const SERVER='https://tamaddun-design-server.md-talhahmaknun24.workers.dev';
+const WA='8801933988628';
+let smm=[], gg=[], ggCat='সব', plat='সব', cart=JSON.parse(localStorage.getItem('td_digital_cart')||'[]');
+let user=JSON.parse(localStorage.getItem('td_digital_user')||'null');
+let settings={};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tk=n=>'৳'+Number(n||0).toLocaleString('en-IN');
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',3200)}
+function closeM(id){$(id).classList.remove('open')}
+function openM(id){$(id).classList.add('open')}
+async function api(path,opts={}){
+  const h={'Content-Type':'application/json','X-TD-Site':'digital',...(opts.headers||{})};
+  if(user&&user.token)h.Authorization='Bearer '+user.token;
+  const r=await fetch(SERVER+path,{...opts,headers:h});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok||j.ok===false)throw new Error(j.error||'সমস্যা হয়েছে, আবার চেষ্টা করুন');
+  return j;
+}
+
+/* ---------- SMM ---------- */
+async function loadSMM(){
+  try{ smm=(await api('/digital/smm')).services||[]; }
+  catch(e){ $('smmGrid').innerHTML='<div class="empty">Service লোড হয়নি — WhatsApp-এ জিজ্ঞেস করুন</div>'; return; }
+  const plats=['সব',...new Set(smm.map(s=>s.platform))];
+  $('platChips').innerHTML=plats.map(p=>`<button class="chip ${p===plat?'on':''}" onclick="plat='${esc(p)}';loadSMMChips();renderSMM()">${esc(p)}</button>`).join('');
+  renderSMM();
+}
+function loadSMMChips(){document.querySelectorAll('#platChips .chip').forEach(c=>c.classList.toggle('on',c.textContent===plat))}
+function renderSMM(){
+  const list=smm.filter(s=>plat==='সব'||s.platform===plat);
+  $('smmGrid').innerHTML=list.map(s=>`<div class="card">
+    <div class="plat">${esc(s.platform)}</div><h3>${esc(s.name)}</h3>
+    <div class="price">${tk(s.sellBdt)} <small>/ 1,000</small></div>
+    <div class="meta">সর্বনিম্ন ${s.min.toLocaleString()} • public link লাগবে, password নয়</div>
+    <button class="btn sky" onclick="openSMM('${s.id}')">অর্ডার করুন</button></div>`).join('')||'<div class="empty">এই platform-এ এখন service নেই</div>';
+}
+let curSMM=null;
+function openSMM(id){curSMM=smm.find(s=>s.id===id);$('smmTitle').textContent=curSMM.platform+' — '+curSMM.name;
+  $('smmQty').value=1000;$('smmQty').min=curSMM.min;smmCalc();openM('smmModal')}
+function smmCalc(){const q=Math.max(0,+$('smmQty').value||0);
+  $('smmTotal').textContent='মোট: '+tk(Math.ceil(curSMM.sellBdt*q/1000))+' ('+q.toLocaleString()+'টি)';}
+function smmOrder(){
+  const link=$('smmLink').value.trim(),q=+$('smmQty').value||0;
+  if(!link)return toast('আগে আপনার link দিন');
+  if(q<curSMM.min)return toast('সর্বনিম্ন '+curSMM.min+'টি অর্ডার করতে হবে');
+  const total=Math.ceil(curSMM.sellBdt*q/1000);
+  const msg=`আসসালামু আলাইকুম, অর্ডার করতে চাই:\n${curSMM.platform} — ${curSMM.name}\nপরিমাণ: ${q}\nদাম: ৳${total}\nLink: ${link}`;
+  window.open('https://wa.me/'+WA+'?text='+encodeURIComponent(msg),'_blank');
+}
+
+/* ---------- GGSoma digital ---------- */
+async function loadGG(){
+  try{
+    const j=await api('/ggsoma/catalog');
+    gg=j.products||[];
+    if(!j.enabled||!gg.length){$('ggGrid').innerHTML='<div class="empty">ডিজিটাল সার্ভিস শীঘ্রই আসছে — WhatsApp-এ জিজ্ঞেস করুন</div>';return}
+    const cats=['সব',...new Set(gg.map(p=>p.category).filter(Boolean))];
+    $('ggChips').innerHTML=cats.map(c=>`<button class="chip ${c===ggCat?'on':''}" onclick="ggCat=this.textContent;document.querySelectorAll('#ggChips .chip').forEach(x=>x.classList.toggle('on',x===this));renderGG()">${esc(c)}</button>`).join('');
+    renderGG();
+  }catch(e){$('ggGrid').innerHTML='<div class="empty">লোড হয়নি — WhatsApp-এ জিজ্ঞেস করুন</div>'}
+}
+function renderGG(){
+  const q=($('ggSearch').value||'').toLowerCase();
+  const list=gg.filter(p=>(ggCat==='সব'||p.category===ggCat)&&(!q||p.name.toLowerCase().includes(q)));
+  $('ggGrid').innerHTML=list.map(p=>`<div class="card">
+    ${p.img?`<img class="pimg" src="${esc(p.img)}" alt="" loading="lazy" onerror="this.remove()">`:''}
+    <div class="plat">${esc(p.category||'Digital')}</div><h3>${esc(p.name)}</h3>
+    <div class="price">${tk(p.price)}</div>
+    <div class="meta">${p.durationDays?p.durationDays+' দিন • ':''}${p.warrantyDays?'Warranty '+p.warrantyDays+' দিন • ':''}${p.stock===0?'Stock শেষ':'Stock আছে'}</div>
+    <button class="btn sky" ${p.stock===0?'disabled':''} onclick="addCart('${esc(p.ggsomaId)}')">কার্টে যোগ করুন</button></div>`).join('')
+    ||'<div class="empty">কিছু পাওয়া যায়নি</div>';
+}
+
+/* ---------- Cart / checkout ---------- */
+function saveCart(){localStorage.setItem('td_digital_cart',JSON.stringify(cart));$('cartN').textContent=cart.reduce((t,i)=>t+i.qty,0)}
+function addCart(id){const p=gg.find(x=>x.ggsomaId===id);if(!p)return;
+  const line=cart.find(i=>i.ggsomaId===id);
+  if(line)line.qty++;else cart.push({ggsomaId:id,name:p.name,price:p.price,qty:1});
+  saveCart();toast('কার্টে যোগ হয়েছে ✅')}
+function openCart(){
+  $('cartLines').innerHTML=cart.length?cart.map((i,x)=>`<div class="cartline">
+    <span>${esc(i.name)} × ${i.qty}</span><span>${tk(i.price*i.qty)}
+    <button class="chip" onclick="cart.splice(${x},1);saveCart();openCart()">✕</button></span></div>`).join('')
+    :'<div class="empty">কার্ট খালি</div>';
+  $('cartTotal').textContent='মোট: '+tk(cart.reduce((t,i)=>t+i.price*i.qty,0));
+  const pay=[settings.bkash&&'bKash: '+settings.bkash,settings.nagad&&'Nagad: '+settings.nagad].filter(Boolean).join(' • ');
+  $('payInfo').classList.toggle('hidden',!pay);
+  $('payInfo').textContent=pay?('পেমেন্ট পাঠান — '+pay+' (Send Money), তারপর TrxID বসান।'):'';
+  if(user){$('coName').value=user.name||'';$('coPhone').value=user.phone||''}
+  openM('cartModal');
+}
+async function checkout(){
+  if(!cart.length)return toast('কার্ট খালি');
+  if(!user||!user.token){closeM('cartModal');openAccount();return toast('আগে login করুন')}
+  $('coBtn').disabled=true;
+  try{
+    const total=cart.reduce((t,i)=>t+i.price*i.qty,0);
+    const j=await api('/order/create',{method:'POST',body:JSON.stringify({
+      items:cart.map(i=>({kind:'ggsoma',ggsomaId:i.ggsomaId,name:i.name,price:i.price,qty:i.qty})),
+      total,name:$('coName').value.trim(),phone:$('coPhone').value.trim(),trxId:$('coTrx').value.trim()})});
+    cart=[];saveCart();closeM('cartModal');
+    toast('Order হয়েছে ✅ নম্বর: '+(j.orderId||''));
+    openAccount();
+  }catch(e){toast(e.message)}finally{$('coBtn').disabled=false}
+}
+
+/* ---------- Account ---------- */
+function openAccount(){
+  const b=$('acctBody');
+  if(!user){
+    b.innerHTML=`
+    <div class="tabs"><button class="chip on" id="tabLogin" onclick="authForm('login')">Login</button>
+    <button class="chip" id="tabReg" onclick="authForm('reg')">নতুন account</button></div>
+    <div id="authForm"></div>`;
+    authForm('login');
+  }else{
+    b.innerHTML=`<p><b>${esc(user.name||'')}</b><br>${esc(user.email||user.phone||'')}</p>
+    <div class="tabs"><button class="chip" onclick="myOrders()">আমার order</button>
+    <button class="chip" onclick="myDeliveries()">আমার delivery</button>
+    <button class="chip" onclick="logout()">Logout</button></div>
+    <div id="acctList"><div class="empty">উপরের বাটনে চাপ দিন</div></div>`;
+  }
+  openM('acctModal');
+}
+function authForm(mode){
+  $('tabLogin').classList.toggle('on',mode==='login');$('tabReg').classList.toggle('on',mode==='reg');
+  $('authForm').innerHTML=(mode==='reg'?`
+    <label>নাম</label><input id="aName">
+    <label>মোবাইল</label><input id="aPhone" inputmode="tel">
+    <label>Email</label><input id="aEmail" type="email">`
+    :`<label>Email অথবা মোবাইল</label><input id="aIdent">`)
+    +`<label>Password</label><input id="aPass" type="password">
+    <button class="btn sky" style="width:100%;margin-top:14px" onclick="doAuth('${mode}')">${mode==='reg'?'Account খুলুন':'Login করুন'}</button>`;
+}
+async function doAuth(mode){
+  try{
+    const body=mode==='reg'
+      ?{name:$('aName').value.trim(),phone:$('aPhone').value.trim(),email:$('aEmail').value.trim(),password:$('aPass').value}
+      :{identifier:$('aIdent').value.trim(),password:$('aPass').value};
+    const j=await api(mode==='reg'?'/buyer/register':'/buyer/login',{method:'POST',body:JSON.stringify(body)});
+    user={token:j.token,name:j.name,email:j.email,phone:j.phone};
+    localStorage.setItem('td_digital_user',JSON.stringify(user));
+    toast('স্বাগতম ✅');openAccount();acctBtnLabel();
+  }catch(e){toast(e.message)}
+}
+function logout(){user=null;localStorage.removeItem('td_digital_user');openAccount();acctBtnLabel()}
+function acctBtnLabel(){$('acctBtn').textContent=user?(user.name||'My Account'):'My Account'}
+async function myOrders(){
+  $('acctList').innerHTML='<div class="empty">লোড হচ্ছে…</div>';
+  try{const j=await api('/buyer/orders');
+    $('acctList').innerHTML=j.orders.length?j.orders.map(o=>`<div class="cartline">
+      <span>${esc(o.orderId)}<br><small>${(o.items||[]).map(i=>esc(i.name)).join(', ')}</small></span>
+      <span>${tk((o.totalPaisa||0)/100)}<br><b>${esc(o.status)}</b></span></div>`).join('')
+      :'<div class="empty">এখনো order নেই</div>';
+  }catch(e){$('acctList').innerHTML='<div class="empty">'+esc(e.message)+'</div>'}
+}
+async function myDeliveries(){
+  $('acctList').innerHTML='<div class="empty">লোড হচ্ছে…</div>';
+  try{const j=await api('/ggsoma/my-deliveries');
+    $('acctList').innerHTML=j.deliveries.length?j.deliveries.map(d=>`<div class="cartline">
+      <span>${esc(d.name)}<br><small>${esc(d.statusText||d.status)}${(d.delivery||[]).length?'<br>'+d.delivery.map(x=>esc(typeof x==='string'?x:JSON.stringify(x))).join('<br>'):''}</small></span></div>`).join('')
+      :'<div class="empty">Delivery এখনো নেই — পেমেন্ট মিললে এখানে আসবে</div>';
+  }catch(e){$('acctList').innerHTML='<div class="empty">'+esc(e.message)+'</div>'}
+}
+
+/* ---------- Admin ---------- */
+let adminKey=localStorage.getItem('td_admin_key')||'';
+function adminHeaders(){return {'X-Admin-Key':adminKey}}
+function route(){
+  const admin=location.hash.startsWith('#/admin');
+  $('adminSec').classList.toggle('hidden',!admin);
+  if(admin){$('adminLogin').classList.toggle('hidden',!!adminKey);
+    $('adminBody').classList.toggle('hidden',!adminKey);
+    if(adminKey)adminTab('smm',document.querySelector('#adminBody .chip'));}
+}
+window.addEventListener('hashchange',route);
+function adminEnter(){adminKey=$('adminKey').value.trim();if(!adminKey)return;
+  localStorage.setItem('td_admin_key',adminKey);route()}
+function adminOut(){adminKey='';localStorage.removeItem('td_admin_key');route()}
+async function adminTab(tab,btn){
+  document.querySelectorAll('#adminBody .tabs .chip').forEach(c=>c.classList.toggle('on',c===btn));
+  const B=$('adminTabBody');B.innerHTML='<div class="empty">লোড হচ্ছে…</div>';
+  try{
+    if(tab==='smm'){
+      const j=await api('/admin/digital/smm',{headers:adminHeaders()});
+      B.innerHTML=`<p class="sub">আসল খরচ = provider-এর দাম (প্রতি 1,000)। বিক্রির দাম বদলে Save করুন — customer শুধু বিক্রির দাম দেখবে।</p>
+      <div class="tblwrap"><table><tr><th>Service</th><th>আসল খরচ</th><th>বিক্রির দাম</th><th>লাভ</th><th></th></tr>
+      ${j.services.map(s=>`<tr><td><b>${esc(s.platform)}</b><br>${esc(s.name)}</td>
+        <td>${tk(s.costBdt)}</td>
+        <td><input id="price-${s.id}" type="number" value="${s.sellBdt}"></td>
+        <td class="profit" id="profit-${s.id}">${tk(s.profitBdt)}</td>
+        <td><button class="btn sm sky" onclick="saveSmmPrice('${s.id}',${s.costBdt})">Save</button>
+        <button class="btn sm ghost" onclick="hideSmm('${s.id}',${!s.hidden})">${s.hidden?'দেখান':'লুকান'}</button></td></tr>`).join('')}
+      </table></div>`;
+    }else if(tab==='gg'){
+      const [pj,sj]=await Promise.all([api('/admin/ggsoma/products',{headers:adminHeaders()}),
+        api('/admin/ggsoma/settings',{headers:adminHeaders()})]);
+      const st=sj.settings;
+      B.innerHTML=`<div class="row">
+        <div><label>Dollar rate (৳)</label><input id="ggRate" type="number" value="${st.rate}"></div>
+        <div><label>সাধারণ লাভ %</label><input id="ggMargin" type="number" value="${st.margin}"></div>
+        <div style="align-self:end"><button class="btn sky" onclick="saveGGSettings()">Save</button></div></div>
+      <p class="sub" style="margin-top:12px">প্রতিটা product-এর বিক্রির দাম আলাদা বসানো যায়। খালি রাখলে rate+লাভ% দিয়ে হিসাব হবে।</p>
+      <input id="ggAdminSearch" placeholder="🔍 product খুঁজুন" oninput="filterGGAdmin()" style="margin-bottom:10px">
+      <div class="tblwrap"><table><tr><th>Product</th><th>আসল খরচ</th><th>খরচ ৳</th><th>বিক্রির দাম ৳</th><th>লাভ</th><th></th></tr>
+      ${pj.products.map(p=>{const costBdt=Math.round(p.usd*st.rate);
+        return `<tr class="ggrow" data-name="${esc(p.name.toLowerCase())}"><td><b>${esc(p.name)}</b><br><small>${esc(p.category||'')} • stock ${p.stock}</small></td>
+        <td>$${p.usd}</td><td>${tk(costBdt)}</td>
+        <td><input id="ggprice-${esc(p.ggsomaId)}" type="number" value="${p.priceBdt}"></td>
+        <td class="profit">${tk(p.priceBdt-costBdt)}</td>
+        <td><button class="btn sm sky" onclick="saveGGPrice('${esc(p.ggsomaId)}')">Save</button>
+        <button class="btn sm ghost" onclick="hideGG('${esc(p.ggsomaId)}',${!p.hidden})">${p.hidden?'দেখান':'লুকান'}</button></td></tr>`}).join('')}
+      </table></div>`;
+    }else{
+      const j=await api('/admin/digital/ledger',{headers:adminHeaders()});
+      B.innerHTML=`<div class="stat">
+        <div>মোট আয়<b>${tk(j.totals.income)}</b></div>
+        <div>মোট খরচ<b>${tk(j.totals.cost)}</b></div>
+        <div>মোট লাভ<b class="profit">${tk(j.totals.profit)}</b></div></div>
+      <h3>নতুন হিসাব যোগ করুন (SMM/manual order)</h3>
+      <div class="row"><input id="ledTitle" placeholder="কীসের order">
+        <input id="ledIncome" type="number" placeholder="আয় ৳">
+        <input id="ledCost" type="number" placeholder="খরচ ৳">
+        <button class="btn sky" onclick="addLedger()">যোগ করুন</button></div>
+      <div class="tblwrap"><table><tr><th>তারিখ</th><th>Order</th><th>আয়</th><th>খরচ</th><th>লাভ</th><th></th></tr>
+      ${j.rows.map(r=>`<tr><td>${esc(String(r.created||'').slice(0,10))}</td>
+        <td>${esc(r.title)}<br><small>${esc(r.kind)}${r.status?' • '+esc(r.status):''}</small></td>
+        <td>${tk(r.income)}</td><td>${tk(r.cost)}</td><td class="profit">${tk(r.profit)}</td>
+        <td>${r.kind==='manual'?`<button class="btn sm ghost" onclick="delLedger('${r.id}')">মুছুন</button>`:''}</td></tr>`).join('')
+        ||'<tr><td colspan="6">এখনো হিসাব নেই</td></tr>'}
+      </table></div>`;
+    }
+  }catch(e){B.innerHTML='<div class="empty">'+esc(e.message)+'</div>'}
+}
+async function saveSmmPrice(id,cost){
+  try{const j=await api('/admin/digital/smm-price',{method:'POST',headers:adminHeaders(),
+    body:JSON.stringify({id,sellBdt:+$('price-'+id).value})});
+    $('profit-'+id).textContent=tk(j.profitBdt);toast('দাম Save হয়েছে ✅');loadSMM();
+  }catch(e){toast(e.message)}
+}
+async function hideSmm(id,hidden){
+  try{await api('/admin/digital/smm-price',{method:'POST',headers:adminHeaders(),body:JSON.stringify({id,hidden})});
+    toast(hidden?'লুকানো হয়েছে':'দেখানো হচ্ছে');adminTab('smm',document.querySelector('#adminBody .chip'));loadSMM();
+  }catch(e){toast(e.message)}
+}
+function filterGGAdmin(){const q=$('ggAdminSearch').value.toLowerCase();
+  document.querySelectorAll('.ggrow').forEach(r=>r.style.display=r.dataset.name.includes(q)?'':'none')}
+async function saveGGSettings(){
+  try{await api('/admin/ggsoma/settings',{method:'POST',headers:adminHeaders(),
+    body:JSON.stringify({rate:+$('ggRate').value,margin:+$('ggMargin').value})});
+    toast('Save হয়েছে ✅');loadGG();
+  }catch(e){toast(e.message)}
+}
+async function saveGGPrice(id){
+  try{await api('/admin/ggsoma/product-price',{method:'POST',headers:adminHeaders(),
+    body:JSON.stringify({ggsomaId:id,priceBdt:+document.getElementById('ggprice-'+id).value})});
+    toast('দাম Save হয়েছে ✅');loadGG();
+  }catch(e){toast(e.message)}
+}
+async function hideGG(id,hidden){
+  try{await api('/admin/ggsoma/product-price',{method:'POST',headers:adminHeaders(),
+    body:JSON.stringify({ggsomaId:id,hidden})});
+    toast(hidden?'লুকানো হয়েছে':'দেখানো হচ্ছে');loadGG();
+  }catch(e){toast(e.message)}
+}
+async function addLedger(){
+  try{await api('/admin/digital/ledger-add',{method:'POST',headers:adminHeaders(),
+    body:JSON.stringify({title:$('ledTitle').value,income:+$('ledIncome').value,cost:+$('ledCost').value})});
+    toast('হিসাব যোগ হয়েছে ✅');
+    adminTab('ledger',document.querySelectorAll('#adminBody .tabs .chip')[2]);
+  }catch(e){toast(e.message)}
+}
+async function delLedger(id){
+  try{await api('/admin/digital/ledger-delete',{method:'POST',headers:adminHeaders(),body:JSON.stringify({id})});
+    adminTab('ledger',document.querySelectorAll('#adminBody .tabs .chip')[2]);
+  }catch(e){toast(e.message)}
+}
+
+/* ---------- start ---------- */
+saveCart();acctBtnLabel();loadSMM();loadGG();route();
+api('/settings').then(j=>{settings=j.settings||{}}).catch(()=>{});
+document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('open')}));
+</script>
+</body>
+</html>
