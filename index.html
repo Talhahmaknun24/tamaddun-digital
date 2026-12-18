@@ -301,8 +301,9 @@ body{padding-bottom:64px}
   <label>পরিমাণ (কতগুলো)</label>
   <input id="smmQty" type="number" step="100" oninput="smmCalc()">
   <div class="total" id="smmTotal"></div>
-  <button class="bigbtn navy" onclick="smmOrder()">WhatsApp-এ অর্ডার করুন</button>
-  <p class="meta" style="color:#33506E;font-size:13px;margin-top:10px">পেমেন্ট bKash-এ, WhatsApp-এই নম্বর দেওয়া হবে। Password লাগবে না।</p>
+  <button class="bigbtn navy" id="smmAutoBtn" onclick="smmAutoOrder()">💰 Balance দিয়ে অর্ডার করুন</button>
+  <button class="bigbtn" onclick="smmOrder()">WhatsApp-এ অর্ডার করুন</button>
+  <p class="meta" id="smmPayNote" style="color:#33506E;font-size:13px;margin-top:10px">Balance দিয়ে order দিলে সঙ্গে সঙ্গে শুরু হবে। Password লাগবে না।</p>
 </div></div>
 
 <!-- Product details -->
@@ -390,12 +391,38 @@ function openSMM(id){curSMM=smm.find(s=>s.id===id);if(!curSMM)return;
     <div class="dmeta"><span>${esc(curSMM.platform)}</span><span>Password লাগবে না</span></div>
     <h3>${esc(curSMM.platform)} — ${esc(curSMM.name)}</h3>
     <div class="dprice">${tk(curSMM.sellBdt)} <small style="font-size:15px;color:#5B7A99">/ 1,000</small></div>
-    <div class="dmeta"><span>সর্বনিম্ন: ${curSMM.min.toLocaleString()}</span><span>সর্বোচ্চ: WhatsApp-এ জেনে নিন</span><span>সময়: payment নিশ্চিতের পর পরিমাণ অনুযায়ী</span></div>
+    <div class="dmeta"><span>সর্বনিম্ন: ${curSMM.min.toLocaleString()}</span><span>সর্বোচ্চ: ${(curSMM.max||100000).toLocaleString()}</span><span>${curSMM.auto?'⚡ Automatic order চালু':'WhatsApp-এ order'}</span></div>
     <div class="drules"><b>বিস্তারিত ও সতর্কতা</b><br>শুধু public link লাগবে, account-এর password কখনো দেবেন না। এগুলো প্রচারের service — follower/like/view কিছুটা ঝরতে (drop) পারে। ${refill} Link public না থাকলে delivery আটকে যেতে পারে।</div>
   </div></div>`;
-  $('smmQty').value=Math.max(1000,curSMM.min);$('smmQty').min=curSMM.min;smmCalc();openM('smmModal')}
+  $('smmQty').value=Math.max(1000,curSMM.min);$('smmQty').min=curSMM.min;$('smmQty').max=curSMM.max||100000;
+  $('smmAutoBtn').disabled=!curSMM.auto;
+  $('smmAutoBtn').textContent=curSMM.auto?'💰 Balance দিয়ে অর্ডার করুন':'💰 Automatic order শীঘ্রই আসছে';
+  $('smmPayNote').textContent=curSMM.auto
+    ?('আমার balance: '+tk(wallet.balance)+' — order দিলে balance থেকে কেটে সঙ্গে সঙ্গে শুরু হবে। Balance কম হলে My Account থেকে টাকা যোগ করুন।')
+    :'এই service-এ এখন WhatsApp-এ order করুন। Password লাগবে না।';
+  smmCalc();openM('smmModal')}
 function smmCalc(){const q=Math.max(0,+$('smmQty').value||0);
   $('smmTotal').textContent='মোট: '+tk(Math.ceil(curSMM.sellBdt*q/1000))+' ('+q.toLocaleString()+'টি)';}
+async function smmAutoOrder(){
+  const link=$('smmLink').value.trim(),q=Math.floor(+$('smmQty').value||0);
+  if(!user||!user.token){toast('আগে My Account-এ login করুন');openAccount();return}
+  if(!link)return toast('আগে আপনার link দিন');
+  if(q<curSMM.min)return toast('সর্বনিম্ন '+curSMM.min+'টি অর্ডার করতে হবে');
+  const total=Math.ceil(curSMM.sellBdt*q/1000);
+  await loadWallet();
+  if(wallet.balance<total){toast('Balance কম — My Account থেকে টাকা যোগ করুন');openAccount('wallet');return}
+  if(!confirm(curSMM.platform+' — '+curSMM.name+'\nপরিমাণ: '+q+'\nমোট: '+tk(total)+' balance থেকে কাটবে। Order দেবেন?'))return;
+  const btn=$('smmAutoBtn');btn.disabled=true;
+  try{
+    const j=await api('/digital/smm/order',{method:'POST',body:JSON.stringify({
+      serviceId:curSMM.id,link,quantity:q,
+      clientOrderId:'web-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8)})});
+    await loadWallet();
+    toast(j.unknown?'Order যাচাই চলছে — My Account-এ status দেখুন':'✅ Order হয়েছে: '+j.order.id);
+    closeM('smmModal');openAccount();mySmmOrders();
+  }catch(e){toast(e.message);await loadWallet()}
+  finally{btn.disabled=!curSMM.auto}
+}
 function smmOrder(){
   const link=$('smmLink').value.trim(),q=+$('smmQty').value||0;
   if(!link)return toast('আগে আপনার link দিন');
@@ -577,6 +604,7 @@ function openAccount(tab){
     <div class="tabs chips" style="justify-content:flex-start">
     <button onclick="loadWallet().then(walletPanel)">💰 টাকা যোগ করুন</button>
     <button onclick="myOrders()">আমার order</button>
+    <button onclick="mySmmOrders()">📈 Follower order</button>
     <button onclick="myDeliveries()">আমার delivery</button>
     <button onclick="logout()">Logout</button></div>
     <div id="acctList"><div class="empty">লোড হচ্ছে…</div></div>`;
@@ -618,6 +646,18 @@ async function myOrders(){
       :'<div class="empty">এখনো order নেই</div>';
   }catch(e){$('acctList').innerHTML='<div class="empty">'+esc(e.message)+'</div>'}
 }
+async function mySmmOrders(){
+  $('acctList').innerHTML='<div class="empty">লোড হচ্ছে…</div>';
+  try{const j=await api('/digital/smm/orders');
+    const st={pending:'⏳ শুরু হচ্ছে',processing:'🔄 চলছে',completed:'✅ শেষ',partial:'◐ আংশিক শেষ',cancelled:'❌ বাতিল',failed:'❌ হয়নি (টাকা ফেরত)',unknown:'⏳ যাচাই চলছে',placing:'⏳ পাঠানো হচ্ছে'};
+    $('acctList').innerHTML=(j.orders.length?j.orders.map(o=>`<div class="cartline">
+      <span><b>${esc(o.platform)} — ${esc(o.name)}</b> × ${o.quantity.toLocaleString()}<br>
+      <small>${esc(o.id)} • ${esc(o.link)}${o.remains!==null&&o.remains!==undefined?'<br>বাকি: '+o.remains:''}</small></span>
+      <span>${tk(o.totalBdt)}<br><b>${st[o.status]||esc(o.status)}</b></span></div>`).join('')
+      :'<div class="empty">এখনো Follower/Like order নেই</div>')
+      +'<button class="abtn" style="margin-top:10px" onclick="mySmmOrders()">↻ Status আবার দেখুন</button>';
+  }catch(e){$('acctList').innerHTML='<div class="empty">'+esc(e.message)+'</div>'}
+}
 async function myDeliveries(){
   $('acctList').innerHTML='<div class="empty">লোড হচ্ছে…</div>';
   try{const j=await api('/ggsoma/my-deliveries');
@@ -651,12 +691,14 @@ async function adminTab(tab,btn){
   try{
     if(tab==='smm'){
       const j=await api('/admin/digital/smm',{headers:adminHeaders()});
-      B.innerHTML=`<p >আসল খরচ = provider-এর দাম (প্রতি 1,000)। বিক্রির দাম বদলে Save করুন — customer শুধু বিক্রির দাম দেখবে।</p>
-      <div class="tblwrap"><table><tr><th>Service</th><th>আসল খরচ</th><th>বিক্রির দাম</th><th>লাভ</th><th></th></tr>
+      B.innerHTML=`<p >খরচ প্রতি 1,000: <b>বিকাশে</b> কিনলে টাকায়, <b>Binance-এ</b> কিনলে ডলারে (rate ৳${j.rate||125}/$ দিয়ে হিসাব)। বিক্রির দাম বদলে Save করুন — customer শুধু বিক্রির দাম দেখবে।</p>
+      <p>${j.services.some(x=>x.autoConfigured)?'✅ BD SMM API key বসানো আছে':'⚠️ BD SMM API key এখনো বসানো হয়নি — automatic order চলবে না'}। BD SMM service ID বসালেই ওই service-এ automatic order চালু হবে।</p>
+      <div class="tblwrap"><table><tr><th>Service</th><th>বিকাশে খরচ</th><th>Binance-এ খরচ</th><th>বিক্রির দাম</th><th>লাভ</th><th>BD SMM ID</th><th></th></tr>
       ${j.services.map(s=>`<tr><td><b>${esc(s.platform)}</b><br>${esc(s.name)}</td>
-        <td>${tk(s.costBdt)}</td>
+        <td>${tk(s.costBdt)}</td><td>$${(s.costUsd!=null?s.costUsd:Math.round(s.costBdt/(j.rate||125)*1000)/1000)}</td>
         <td><input id="price-${s.id}" type="number" value="${s.sellBdt}" oninput="document.getElementById('profit-${s.id}').textContent=tk((+this.value||0)-${s.costBdt})"></td>
         <td class="profit" id="profit-${s.id}">${tk(s.profitBdt)}</td>
+        <td><input id="provider-${s.id}" type="number" placeholder="ID নেই" value="${s.providerId||''}"></td>
         <td><button class="abtn" onclick="saveSmmPrice('${s.id}',${s.costBdt})">Save</button>
         <button class="abtn ghost" onclick="hideSmm('${s.id}',${!s.hidden})">${s.hidden?'দেখান':'লুকান'}</button></td></tr>`).join('')}
       </table></div>`;
@@ -668,9 +710,9 @@ async function adminTab(tab,btn){
         <div><label>Dollar rate (৳)</label><input id="ggRate" type="number" value="${st.rate}"></div>
         <div><label>সাধারণ লাভ %</label><input id="ggMargin" type="number" value="${st.margin}"></div>
         <div style="align-self:end"><button class="abtn" onclick="saveGGSettings()">Save</button></div></div>
-      <p  style="margin-top:12px">প্রতিটা product-এর বিক্রির দাম আলাদা বসানো যায়। খালি রাখলে rate+লাভ% দিয়ে হিসাব হবে।</p>
+      <p  style="margin-top:12px">খরচ: <b>Binance-এ</b> কিনলে ডলারে, <b>বিকাশে</b> হিসাব করলে টাকায় (rate ৳${st.rate}/$ দিয়ে)। প্রতিটা product-এর বিক্রির দাম আলাদা বসানো যায়। খালি রাখলে rate+লাভ% দিয়ে হিসাব হবে।</p>
       <input id="ggAdminSearch" placeholder="🔍 product খুঁজুন" oninput="filterGGAdmin()" style="margin-bottom:10px">
-      <div class="tblwrap"><table><tr><th>Product</th><th>আসল খরচ</th><th>খরচ ৳</th><th>বিক্রির দাম ৳</th><th>লাভ</th><th></th></tr>
+      <div class="tblwrap"><table><tr><th>Product</th><th>Binance-এ খরচ</th><th>বিকাশে খরচ</th><th>বিক্রির দাম ৳</th><th>লাভ</th><th></th></tr>
       ${pj.products.map(p=>{const costBdt=Math.round(p.usd*st.rate);
         return `<tr class="ggrow" data-name="${esc(p.name.toLowerCase())}"><td><b>${esc(p.name)}</b><br><small>${esc(p.category||'')} • stock ${p.stock}</small></td>
         <td>$${p.usd}</td><td>${tk(costBdt)}</td>
@@ -735,7 +777,8 @@ async function adminTab(tab,btn){
 }
 async function saveSmmPrice(id,cost){
   try{const j=await api('/admin/digital/smm-price',{method:'POST',headers:adminHeaders(),
-    body:JSON.stringify($('price-'+id).value===''?{id,clear:true}:{id,sellBdt:+$('price-'+id).value})});
+    body:JSON.stringify({id,...($('price-'+id).value===''?{clear:true}:{sellBdt:+$('price-'+id).value}),
+      providerId:$('provider-'+id).value===''?null:+$('provider-'+id).value})});
     $('profit-'+id).textContent=tk(j.profitBdt);toast('দাম Save হয়েছে ✅');loadSMM();
   }catch(e){toast(e.message)}
 }
