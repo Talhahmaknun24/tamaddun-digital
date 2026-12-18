@@ -260,6 +260,7 @@ body{padding-bottom:64px}
           <button onclick="adminTab('ledger',this)">হিসাবের খাতা</button>
           <button onclick="adminTab('orders',this)">Order ও Balance</button>
           <button onclick="adminTab('deposits',this)">💰 Deposit approve</button>
+          <button onclick="adminTab('walletorders',this)">⏳ Order approve</button>
           <button onclick="adminOut()">Logout</button>
         </div>
         <div id="adminTabBody"><div class="empty">লোড হচ্ছে…</div></div>
@@ -303,7 +304,7 @@ body{padding-bottom:64px}
   <div class="total" id="smmTotal"></div>
   <button class="bigbtn navy" id="smmAutoBtn" onclick="smmAutoOrder()">💰 Balance দিয়ে অর্ডার করুন</button>
   <button class="bigbtn" onclick="smmOrder()">WhatsApp-এ অর্ডার করুন</button>
-  <p class="meta" id="smmPayNote" style="color:#33506E;font-size:13px;margin-top:10px">Balance দিয়ে order দিলে সঙ্গে সঙ্গে শুরু হবে। Password লাগবে না।</p>
+  <p class="meta" id="smmPayNote" style="color:#33506E;font-size:13px;margin-top:10px">Balance দিয়ে order দিলে Admin approve হলেই শুরু হবে। Password লাগবে না।</p>
 </div></div>
 
 <!-- Product details -->
@@ -398,7 +399,7 @@ function openSMM(id){curSMM=smm.find(s=>s.id===id);if(!curSMM)return;
   $('smmAutoBtn').disabled=!curSMM.auto;
   $('smmAutoBtn').textContent=curSMM.auto?'💰 Balance দিয়ে অর্ডার করুন':'💰 Automatic order শীঘ্রই আসছে';
   $('smmPayNote').textContent=curSMM.auto
-    ?('আমার balance: '+tk(wallet.balance)+' — order দিলে balance থেকে কেটে সঙ্গে সঙ্গে শুরু হবে। Balance কম হলে My Account থেকে টাকা যোগ করুন।')
+    ?('আমার balance: '+tk(wallet.balance)+' — order দিলে balance থেকে কেটে Admin approve-এর অপেক্ষায় যাবে, approve হলেই শুরু হবে। Balance কম হলে My Account থেকে টাকা যোগ করুন।')
     :'এই service-এ এখন WhatsApp-এ order করুন। Password লাগবে না।';
   smmCalc();openM('smmModal')}
 function smmCalc(){const q=Math.max(0,+$('smmQty').value||0);
@@ -418,7 +419,7 @@ async function smmAutoOrder(){
       serviceId:curSMM.id,link,quantity:q,
       clientOrderId:'web-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8)})});
     await loadWallet();
-    toast(j.unknown?'Order যাচাই চলছে — My Account-এ status দেখুন':'✅ Order হয়েছে: '+j.order.id);
+    toast('✅ Order হয়েছে — Admin approve হলেই শুরু হবে: '+j.order.id);
     closeM('smmModal');openAccount();mySmmOrders();
   }catch(e){toast(e.message);await loadWallet()}
   finally{btn.disabled=!curSMM.auto}
@@ -557,9 +558,9 @@ function openCart(){
   const canWallet=user&&wallet.balance>=total&&total>0;
   $('payOpts').innerHTML=`
     <label class="payopt"><input type="radio" name="payMethod" value="wallet" ${canWallet?'checked':'disabled'} onchange="payOptShow()">
-      <span><b>💰 Balance দিয়ে কিনুন</b><br><small>আমার balance: ${tk(wallet.balance)}${user?(canWallet?' — সঙ্গে সঙ্গে delivery':' — টাকা কম, My Account থেকে টাকা যোগ করুন'):' — আগে login করুন'}</small></span></label>
+      <span><b>💰 Balance দিয়ে কিনুন</b><br><small>আমার balance: ${tk(wallet.balance)}${user?(canWallet?' — Admin approve হলেই delivery':' — টাকা কম, My Account থেকে টাকা যোগ করুন'):' — আগে login করুন'}</small></span></label>
     <label class="payopt"><input type="radio" name="payMethod" value="manual" ${canWallet?'':'checked'} onchange="payOptShow()">
-      <span><b>bKash / Nagad / Rocket-এ পেমেন্ট</b><br><small>টাকা পাঠিয়ে TrxID বসান</small></span></label>`;
+      <span><b>bKash / Nagad / Rocket-এ পেমেন্ট</b><br><small>টাকা পাঠিয়ে TrxID বসান — Admin approve হলেই delivery</small></span></label>`;
   $('payInfo').classList.toggle('hidden',!pay);
   $('payInfo').textContent=pay?('পেমেন্ট পাঠান — '+pay+' (Send Money), তারপর TrxID বসান।'):'';
   payOptShow();
@@ -584,7 +585,7 @@ async function checkout(){
       payWith:payMethod==='wallet'?'wallet':'',
       trxId:payMethod==='wallet'?'':$('coTrx').value.trim()})});
     cart=[];saveCart();closeM('cartModal');await loadWallet();
-    toast('Order হয়েছে ✅ নম্বর: '+(j.orderId||''));
+    toast(j.paymentState==='pending-admin'?'Order হয়েছে ✅ Admin approve হলেই delivery — নম্বর: '+(j.orderId||''):'Order হয়েছে ✅ নম্বর: '+(j.orderId||''));
     openAccount();
   }catch(e){toast(e.message)}finally{$('coBtn').disabled=false}
 }
@@ -642,14 +643,14 @@ async function myOrders(){
   try{const j=await api('/buyer/orders');
     $('acctList').innerHTML=j.orders.length?j.orders.map(o=>`<div class="cartline">
       <span>${esc(o.orderId)}<br><small>${(o.items||[]).map(i=>esc(i.name)).join(', ')}</small></span>
-      <span>${tk((o.totalPaisa||0)/100)}<br><b>${esc(o.status)}</b></span></div>`).join('')
+      <span>${tk((o.totalPaisa||0)/100)}<br><b>${o.approvalStatus==='pending-admin'?'⏳ Admin approve-এর অপেক্ষায়':esc(o.status)}</b></span></div>`).join('')
       :'<div class="empty">এখনো order নেই</div>';
   }catch(e){$('acctList').innerHTML='<div class="empty">'+esc(e.message)+'</div>'}
 }
 async function mySmmOrders(){
   $('acctList').innerHTML='<div class="empty">লোড হচ্ছে…</div>';
   try{const j=await api('/digital/smm/orders');
-    const st={pending:'⏳ শুরু হচ্ছে',processing:'🔄 চলছে',completed:'✅ শেষ',partial:'◐ আংশিক শেষ',cancelled:'❌ বাতিল',failed:'❌ হয়নি (টাকা ফেরত)',unknown:'⏳ যাচাই চলছে',placing:'⏳ পাঠানো হচ্ছে'};
+    const st={'pending-admin':'⏳ Admin approve-এর অপেক্ষায়',pending:'⏳ শুরু হচ্ছে',processing:'🔄 চলছে',completed:'✅ শেষ',partial:'◐ আংশিক শেষ',cancelled:'❌ বাতিল',failed:'❌ হয়নি (টাকা ফেরত)',unknown:'⏳ যাচাই চলছে',placing:'⏳ পাঠানো হচ্ছে'};
     $('acctList').innerHTML=(j.orders.length?j.orders.map(o=>`<div class="cartline">
       <span><b>${esc(o.platform)} — ${esc(o.name)}</b> × ${o.quantity.toLocaleString()}<br>
       <small>${esc(o.id)} • ${esc(o.link)}${o.remains!==null&&o.remains!==undefined?'<br>বাকি: '+o.remains:''}</small></span>
@@ -691,13 +692,14 @@ async function adminTab(tab,btn){
   try{
     if(tab==='smm'){
       const j=await api('/admin/digital/smm',{headers:adminHeaders()});
-      B.innerHTML=`<p >খরচ প্রতি 1,000: <b>বিকাশে</b> কিনলে টাকায়, <b>Binance-এ</b> কিনলে ডলারে (rate ৳${j.rate||125}/$ দিয়ে হিসাব)। বিক্রির দাম বদলে Save করুন — customer শুধু বিক্রির দাম দেখবে।</p>
+      B.innerHTML=`<p>খরচ প্রতি 1,000 — <b>আসল মূল্য + পাঠানোর খরচ = মোট</b>: বিকাশে পাঠালে send money charge ৳${j.settings?j.settings.bkashFeeBdt:5} যোগ, Binance-এ পাঠালে fee ${j.settings?j.settings.binanceFeePct:0.8}% (সর্বোচ্চ $${j.settings?j.settings.binanceFeeCapUsd:5}) যোগ। এই charge বদলাতে ডিজিটাল দাম tab-এর settings ব্যবহার করুন।</p>
       <p>${j.services.some(x=>x.autoConfigured)?'✅ BD SMM API key বসানো আছে':'⚠️ BD SMM API key এখনো বসানো হয়নি — automatic order চলবে না'}। BD SMM service ID বসালেই ওই service-এ automatic order চালু হবে।</p>
-      <div class="tblwrap"><table><tr><th>Service</th><th>বিকাশে খরচ</th><th>Binance-এ খরচ</th><th>বিক্রির দাম</th><th>লাভ</th><th>BD SMM ID</th><th></th></tr>
+      <div class="tblwrap"><table><tr><th>Service</th><th>বিকাশে মোট খরচ</th><th>Binance-এ মোট খরচ</th><th>বিক্রির দাম</th><th>লাভ</th><th>BD SMM ID</th><th></th></tr>
       ${j.services.map(s=>`<tr><td><b>${esc(s.platform)}</b><br>${esc(s.name)}</td>
-        <td>${tk(s.costBdt)}</td><td>$${(s.costUsd!=null?s.costUsd:Math.round(s.costBdt/(j.rate||125)*1000)/1000)}</td>
-        <td><input id="price-${s.id}" type="number" value="${s.sellBdt}" oninput="document.getElementById('profit-${s.id}').textContent=tk((+this.value||0)-${s.costBdt})"></td>
-        <td class="profit" id="profit-${s.id}">${tk(s.profitBdt)}</td>
+        <td><b>${tk(s.bkashTotalBdt!=null?s.bkashTotalBdt:s.costBdt)}</b><br><small>আসল ${tk(s.costBdt)} + charge ${tk(s.bkashFeeBdt||0)}</small></td>
+        <td><b>$${s.binanceTotalUsd!=null?s.binanceTotalUsd:s.costUsd}</b><br><small>আসল $${s.costUsd} + fee $${s.binanceFeeUsd||0}</small></td>
+        <td><input id="price-${s.id}" type="number" value="${s.sellBdt}" oninput="document.getElementById('profit-${s.id}').textContent=tk((+this.value||0)-${s.bkashTotalBdt!=null?s.bkashTotalBdt:s.costBdt})"></td>
+        <td class="profit" id="profit-${s.id}">${tk(s.sellBdt-(s.bkashTotalBdt!=null?s.bkashTotalBdt:s.costBdt))}</td>
         <td><input id="provider-${s.id}" type="number" placeholder="ID নেই" value="${s.providerId||''}"></td>
         <td><button class="abtn" onclick="saveSmmPrice('${s.id}',${s.costBdt})">Save</button>
         <button class="abtn ghost" onclick="hideSmm('${s.id}',${!s.hidden})">${s.hidden?'দেখান':'লুকান'}</button></td></tr>`).join('')}
@@ -709,17 +711,35 @@ async function adminTab(tab,btn){
       B.innerHTML=`<div class="row">
         <div><label>Dollar rate (৳)</label><input id="ggRate" type="number" value="${st.rate}"></div>
         <div><label>সাধারণ লাভ %</label><input id="ggMargin" type="number" value="${st.margin}"></div>
+        <div><label>বিকাশ send charge (৳/বার)</label><input id="bkashFee" type="number" step="0.01" value="${st.bkashFeeBdt!=null?st.bkashFeeBdt:5}"></div>
+        <div><label>Binance fee %</label><input id="binanceFeePct" type="number" step="0.01" value="${st.binanceFeePct!=null?st.binanceFeePct:0.8}"></div>
+        <div><label>Binance fee সর্বোচ্চ $</label><input id="binanceFeeCap" type="number" step="0.01" value="${st.binanceFeeCapUsd!=null?st.binanceFeeCapUsd:5}"></div>
         <div style="align-self:end"><button class="abtn" onclick="saveGGSettings()">Save</button></div></div>
-      <p  style="margin-top:12px">খরচ: <b>Binance-এ</b> কিনলে ডলারে, <b>বিকাশে</b> হিসাব করলে টাকায় (rate ৳${st.rate}/$ দিয়ে)। প্রতিটা product-এর বিক্রির দাম আলাদা বসানো যায়। খালি রাখলে rate+লাভ% দিয়ে হিসাব হবে।</p>
+      <p style="margin-top:12px">খরচ — <b>আসল মূল্য + পাঠানোর খরচ = মোট</b>: Binance-এ আসল $ + fee ${st.binanceFeePct!=null?st.binanceFeePct:0.8}% (সর্বোচ্চ $${st.binanceFeeCapUsd!=null?st.binanceFeeCapUsd:5}), বিকাশে আসল মূল্য (rate ৳${st.rate}/$) + send charge ৳${st.bkashFeeBdt!=null?st.bkashFeeBdt:5}।</p>
       <input id="ggAdminSearch" placeholder="🔍 product খুঁজুন" oninput="filterGGAdmin()" style="margin-bottom:10px">
-      <div class="tblwrap"><table><tr><th>Product</th><th>Binance-এ খরচ</th><th>বিকাশে খরচ</th><th>বিক্রির দাম ৳</th><th>লাভ</th><th></th></tr>
-      ${pj.products.map(p=>{const costBdt=Math.round(p.usd*st.rate);
+      <div class="tblwrap"><table><tr><th>Product</th><th>Binance-এ মোট খরচ</th><th>বিকাশে মোট খরচ</th><th>বিক্রির দাম ৳</th><th>লাভ</th><th></th></tr>
+      ${pj.products.map(p=>{const costBdt=p.bkashTotalBdt!=null?p.bkashTotalBdt:Math.round(p.usd*st.rate);
         return `<tr class="ggrow" data-name="${esc(p.name.toLowerCase())}"><td><b>${esc(p.name)}</b><br><small>${esc(p.category||'')} • stock ${p.stock}</small></td>
-        <td>$${p.usd}</td><td>${tk(costBdt)}</td>
+        <td><b>$${p.binanceTotalUsd!=null?p.binanceTotalUsd:p.usd}</b><br><small>আসল $${p.usd} + fee $${p.binanceFeeUsd||0}</small></td>
+        <td><b>${tk(costBdt)}</b><br><small>আসল ${tk(p.costBdt!=null?p.costBdt:Math.round(p.usd*st.rate))} + charge ${tk(p.bkashFeeBdt||0)}</small></td>
         <td><input id="ggprice-${esc(p.ggsomaId)}" type="number" value="${p.priceBdt}" oninput="this.closest('tr').querySelector('.profit').textContent=tk((+this.value||0)-${costBdt})"></td>
         <td class="profit">${tk(p.priceBdt-costBdt)}</td>
         <td><button class="abtn" onclick="saveGGPrice('${esc(p.ggsomaId)}')">Save</button>
         <button class="abtn ghost" onclick="hideGG('${esc(p.ggsomaId)}',${!p.hidden})">${p.hidden?'দেখান':'লুকান'}</button></td></tr>`}).join('')}
+      </table></div>`;
+    }else if(tab==='walletorders'){
+      const j=await api('/admin/digital/wallet-orders',{headers:adminHeaders()});
+      B.innerHTML=`<div class="stat"><div>Approve-এর অপেক্ষায়<b>${j.pendingCount}টি • ${tk(j.pendingTotal)}</b></div></div>
+      <p>Balance হোক বা সরাসরি payment — সব order এখানে approve-এর অপেক্ষায় থাকে। Approve করলেই delivery/API order যাবে। বাতিল করলে balance-এর টাকা ফেরত যাবে; সরাসরি payment হলে নিজে ফেরত দিতে হবে।</p>
+      <div class="tblwrap"><table><tr><th>তারিখ</th><th>ধরন</th><th>Customer</th><th>Order</th><th>টাকা</th><th></th></tr>
+      ${j.orders.map(o=>`<tr><td>${esc(String(o.created||'').slice(0,10))}</td>
+        <td>${o.kind==='smm'?'📈 Follower':'💎 ডিজিটাল'}</td>
+        <td><b>${esc(o.name||'')}</b><br><small>${esc(o.email||o.phone||o.acct||'')}</small></td>
+        <td>${o.kind==='smm'?esc(o.platform)+' — '+esc(o.name)+' × '+o.quantity.toLocaleString()+'<br><small>'+esc(o.link)+'</small>':(o.items||[]).map(i=>esc(i.name)+' × '+(i.qty||1)).join(', ')}<br><small>${esc(o.id)}</small></td>
+        <td><b>${tk(o.totalBdt)}</b><br><small>${o.kind==='smm'?'Balance':o.paidVia==='wallet'?'Balance':o.paymentVerified?'Payment মিলেছে ✅':o.trxId?'TrxID: '+esc(o.trxId):'Payment বাকি'}</small></td>
+        <td><button class="abtn" onclick="walletOrderDecision('${o.kind}','${o.id}','approved',${o.totalBdt})">Approve</button>
+        <button class="abtn ghost" onclick="walletOrderDecision('${o.kind}','${o.id}','rejected',${o.totalBdt})">বাতিল</button></td></tr>`).join('')
+        ||'<tr><td colspan="6">Approve-এর অপেক্ষায় কোনো order নেই</td></tr>'}
       </table></div>`;
     }else if(tab==='deposits'){
       const j=await api('/admin/digital/deposits',{headers:adminHeaders()});
@@ -791,7 +811,7 @@ function filterGGAdmin(){const q=$('ggAdminSearch').value.toLowerCase();
   document.querySelectorAll('.ggrow').forEach(r=>r.style.display=r.dataset.name.includes(q)?'':'none')}
 async function saveGGSettings(){
   try{await api('/admin/ggsoma/settings',{method:'POST',headers:adminHeaders(),
-    body:JSON.stringify({rate:+$('ggRate').value,margin:+$('ggMargin').value})});
+    body:JSON.stringify({rate:+$('ggRate').value,margin:+$('ggMargin').value,bkashFeeBdt:+$('bkashFee').value,binanceFeePct:+$('binanceFeePct').value,binanceFeeCapUsd:+$('binanceFeeCap').value})});
     toast('Save হয়েছে ✅');loadGG();
   }catch(e){toast(e.message)}
 }
@@ -813,6 +833,15 @@ async function retryGG(orderId,idx){
     body:JSON.stringify({orderId,idx})});
     toast('Status: '+j.delivery.status);
     adminTab('orders',document.querySelectorAll('#adminBody .tabs button')[3]);
+  }catch(e){toast(e.message)}
+}
+async function walletOrderDecision(kind,id,status,amount){
+  if(!confirm(status==='approved'?('Order approve করবেন? '+tk(amount)+' — delivery/API order এখনই যাবে।')
+    :'Order বাতিল করবেন? টাকা customer-এর balance-এ ফেরত যাবে।'))return;
+  try{await api('/admin/digital/wallet-order-status',{method:'POST',headers:adminHeaders(),
+    body:JSON.stringify({kind,id,status})});
+    toast(status==='approved'?'Approve হয়েছে ✅':'বাতিল — টাকা ফেরত গেছে');
+    adminTab('walletorders',document.querySelectorAll('#adminBody .tabs button')[5]);
   }catch(e){toast(e.message)}
 }
 async function depositDecision(id,status,amount){
