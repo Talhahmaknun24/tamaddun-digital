@@ -197,6 +197,7 @@ body{padding-bottom:64px}
   <a href="#smm">YouTube</a>
   <a href="#" onclick="openAccount();return false">My Account</a>
   <a href="https://wa.me/8801933988628" target="_blank" rel="noopener">WhatsApp</a>
+  <a href="#/admin">Admin</a>
 </div></nav>
 <section class="hero"><div class="ovalwrap">
   <div class="dots tl"></div><div class="dots br"></div>
@@ -234,6 +235,7 @@ body{padding-bottom:64px}
           <button class="on" onclick="adminTab('smm',this)">SMM দাম</button>
           <button onclick="adminTab('gg',this)">ডিজিটাল দাম</button>
           <button onclick="adminTab('ledger',this)">হিসাবের খাতা</button>
+          <button onclick="adminTab('orders',this)">Order ও Balance</button>
           <button onclick="adminOut()">Logout</button>
         </div>
         <div id="adminTabBody"><div class="empty">লোড হচ্ছে…</div></div>
@@ -255,6 +257,7 @@ body{padding-bottom:64px}
     <a href="#digital" onclick="closeMnav()">ডিজিটাল সার্ভিস</a>
     <a href="#" onclick="closeMnav();openAccount();return false">My Account</a>
     <a href="https://wa.me/8801933988628" target="_blank" rel="noopener">WhatsApp</a>
+    <a href="#/admin" onclick="closeMnav()">🛠 Admin</a>
   </nav>
 </aside>
 <a class="wafloat" href="https://wa.me/8801933988628" target="_blank" rel="noopener" title="WhatsApp">💬</a>
@@ -459,7 +462,7 @@ async function doAuth(mode){
     toast('স্বাগতম ✅');openAccount();
   }catch(e){toast(e.message)}
 }
-function logout(){user=null;localStorage.removeItem('td_digital_user');openAccount();acctBtnLabel()}
+function logout(){user=null;localStorage.removeItem('td_digital_user');openAccount()}
 async function myOrders(){
   $('acctList').innerHTML='<div class="empty">লোড হচ্ছে…</div>';
   try{const j=await api('/buyer/orders');
@@ -484,13 +487,17 @@ function adminHeaders(){return {'X-Admin-Key':adminKey}}
 function route(){
   const admin=location.hash.startsWith('#/admin');
   $('adminSec').classList.toggle('hidden',!admin);
-  if(admin){$('adminLogin').classList.toggle('hidden',!!adminKey);
+  document.querySelectorAll('.hero,.trendstrip,#smm,#digital').forEach(el=>el.classList.toggle('hidden',admin));
+  if(admin){window.scrollTo(0,0);
+    $('adminLogin').classList.toggle('hidden',!!adminKey);
     $('adminBody').classList.toggle('hidden',!adminKey);
     if(adminKey)adminTab('smm',document.querySelector('#adminBody .tabs button'));}
 }
 window.addEventListener('hashchange',route);
-function adminEnter(){adminKey=$('adminKey').value.trim();if(!adminKey)return;
-  localStorage.setItem('td_admin_key',adminKey);route()}
+async function adminEnter(){const k=$('adminKey').value.trim();if(!k)return toast('Admin key বসান');
+  try{await api('/admin/digital/smm',{headers:{'X-Admin-Key':k}});}
+  catch(e){return toast('Admin key ভুল — আবার দেখুন')}
+  adminKey=k;localStorage.setItem('td_admin_key',adminKey);toast('Admin-এ ঢুকেছেন ✅');route()}
 function adminOut(){adminKey='';localStorage.removeItem('td_admin_key');route()}
 async function adminTab(tab,btn){
   document.querySelectorAll('#adminBody .tabs button').forEach(c=>c.classList.toggle('on',c===btn));
@@ -502,7 +509,7 @@ async function adminTab(tab,btn){
       <div class="tblwrap"><table><tr><th>Service</th><th>আসল খরচ</th><th>বিক্রির দাম</th><th>লাভ</th><th></th></tr>
       ${j.services.map(s=>`<tr><td><b>${esc(s.platform)}</b><br>${esc(s.name)}</td>
         <td>${tk(s.costBdt)}</td>
-        <td><input id="price-${s.id}" type="number" value="${s.sellBdt}"></td>
+        <td><input id="price-${s.id}" type="number" value="${s.sellBdt}" oninput="document.getElementById('profit-${s.id}').textContent=tk((+this.value||0)-${s.costBdt})"></td>
         <td class="profit" id="profit-${s.id}">${tk(s.profitBdt)}</td>
         <td><button class="abtn" onclick="saveSmmPrice('${s.id}',${s.costBdt})">Save</button>
         <button class="abtn ghost" onclick="hideSmm('${s.id}',${!s.hidden})">${s.hidden?'দেখান':'লুকান'}</button></td></tr>`).join('')}
@@ -521,10 +528,25 @@ async function adminTab(tab,btn){
       ${pj.products.map(p=>{const costBdt=Math.round(p.usd*st.rate);
         return `<tr class="ggrow" data-name="${esc(p.name.toLowerCase())}"><td><b>${esc(p.name)}</b><br><small>${esc(p.category||'')} • stock ${p.stock}</small></td>
         <td>$${p.usd}</td><td>${tk(costBdt)}</td>
-        <td><input id="ggprice-${esc(p.ggsomaId)}" type="number" value="${p.priceBdt}"></td>
+        <td><input id="ggprice-${esc(p.ggsomaId)}" type="number" value="${p.priceBdt}" oninput="this.closest('tr').querySelector('.profit').textContent=tk((+this.value||0)-${costBdt})"></td>
         <td class="profit">${tk(p.priceBdt-costBdt)}</td>
         <td><button class="abtn" onclick="saveGGPrice('${esc(p.ggsomaId)}')">Save</button>
         <button class="abtn ghost" onclick="hideGG('${esc(p.ggsomaId)}',${!p.hidden})">${p.hidden?'দেখান':'লুকান'}</button></td></tr>`}).join('')}
+      </table></div>`;
+    }else if(tab==='orders'){
+      const [bj,pj]=await Promise.allSettled([api('/admin/ggsoma/balance',{headers:adminHeaders()}),
+        api('/admin/ggsoma/pending',{headers:adminHeaders()})]);
+      const bal=bj.status==='fulfilled'?('$'+bj.value.balance):'পাওয়া যায়নি';
+      const dels=pj.status==='fulfilled'?pj.value.deliveries:[];
+      B.innerHTML=`<div class="stat"><div>GGSoma balance<b>${esc(bal)}</b></div>
+        <div>মোট delivery<b>${dels.length}</b></div>
+        <div>Pending<b>${dels.filter(d=>d.status!=='delivered'&&d.status!=='cancelled').length}</b></div></div>
+      <p>Balance না থাকলে delivery pending থাকবে — Binance দিয়ে top-up করে Retry চাপুন। Test order (#1001/#1002) Retry করবেন না।</p>
+      <div class="tblwrap"><table><tr><th>Order</th><th>Product</th><th>দাম</th><th>মোবাইল</th><th>Status</th><th></th></tr>
+      ${dels.map(d=>`<tr><td>${esc(d.orderId)}</td><td>${esc(d.name)} × ${d.qty||1}${d.error?'<br><small>'+esc(d.error)+'</small>':''}</td>
+        <td>${tk(d.priceBdt)}</td><td>${esc(d.phone||'')}</td><td><b>${esc(d.status)}</b></td>
+        <td>${d.status!=='delivered'&&d.status!=='cancelled'?`<button class="abtn" onclick="retryGG('${esc(d.orderId)}',${d.idx||0})">Retry</button>`:''}</td></tr>`).join('')
+        ||'<tr><td colspan="6">এখনো কোনো digital order নেই</td></tr>'}
       </table></div>`;
     }else{
       const j=await api('/admin/digital/ledger',{headers:adminHeaders()});
@@ -545,11 +567,13 @@ async function adminTab(tab,btn){
         ||'<tr><td colspan="6">এখনো হিসাব নেই</td></tr>'}
       </table></div>`;
     }
-  }catch(e){B.innerHTML='<div class="empty">'+esc(e.message)+'</div>'}
+  }catch(e){B.innerHTML='<div class="empty">'+esc(e.message)+'</div>';
+    if(/Admin key/.test(e.message)){adminKey='';localStorage.removeItem('td_admin_key');
+      $('adminLogin').classList.remove('hidden');$('adminBody').classList.add('hidden');}}
 }
 async function saveSmmPrice(id,cost){
   try{const j=await api('/admin/digital/smm-price',{method:'POST',headers:adminHeaders(),
-    body:JSON.stringify({id,sellBdt:+$('price-'+id).value})});
+    body:JSON.stringify($('price-'+id).value===''?{id,clear:true}:{id,sellBdt:+$('price-'+id).value})});
     $('profit-'+id).textContent=tk(j.profitBdt);toast('দাম Save হয়েছে ✅');loadSMM();
   }catch(e){toast(e.message)}
 }
@@ -568,7 +592,7 @@ async function saveGGSettings(){
 }
 async function saveGGPrice(id){
   try{await api('/admin/ggsoma/product-price',{method:'POST',headers:adminHeaders(),
-    body:JSON.stringify({ggsomaId:id,priceBdt:+document.getElementById('ggprice-'+id).value})});
+    body:JSON.stringify(document.getElementById('ggprice-'+id).value===''?{ggsomaId:id,clear:true}:{ggsomaId:id,priceBdt:+document.getElementById('ggprice-'+id).value})});
     toast('দাম Save হয়েছে ✅');loadGG();
   }catch(e){toast(e.message)}
 }
@@ -576,6 +600,14 @@ async function hideGG(id,hidden){
   try{await api('/admin/ggsoma/product-price',{method:'POST',headers:adminHeaders(),
     body:JSON.stringify({ggsomaId:id,hidden})});
     toast(hidden?'লুকানো হয়েছে':'দেখানো হচ্ছে');loadGG();
+  }catch(e){toast(e.message)}
+}
+async function retryGG(orderId,idx){
+  if(!confirm('Order '+orderId+' আবার পাঠাবেন? Balance থেকে টাকা কাটতে পারে।'))return;
+  try{const j=await api('/admin/ggsoma/retry',{method:'POST',headers:adminHeaders(),
+    body:JSON.stringify({orderId,idx})});
+    toast('Status: '+j.delivery.status);
+    adminTab('orders',document.querySelectorAll('#adminBody .tabs button')[3]);
   }catch(e){toast(e.message)}
 }
 async function addLedger(){
