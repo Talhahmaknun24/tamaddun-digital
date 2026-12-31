@@ -334,7 +334,7 @@ body{padding-bottom:64px}
 </div></div>
 
 <script>
-const SERVER='https://tamaddun-design-server.md-talhahmaknun24.workers.dev';
+const SERVER=location.hostname.endsWith('.vercel.app')?'/api':'https://tamaddun-design-server.md-talhahmaknun24.workers.dev';
 const WA='8801933988628';
 let smm=[], gg=[], ggCat='সব', plat='সব', cart=JSON.parse(localStorage.getItem('td_digital_cart')||'[]');
 let user=JSON.parse(localStorage.getItem('td_digital_user')||'null');
